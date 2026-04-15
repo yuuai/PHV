@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHV Predictor - AWAKE</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 20px; background: #f4f4f9; color: #333; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { color: #1a73e8; text-align: center; font-size: 1.5rem; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-size: 1rem; }
+        button { width: 100%; padding: 15px; background: #1a73e8; color: white; border: none; border-radius: 10px; font-size: 1.2rem; cursor: pointer; margin-top: 10px; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 10px; display: none; }
+        .advice { background: #e8f0fe; padding: 10px; border-left: 5px solid #1a73e8; margin-top: 10px; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>PHV予測ツール</h1>
+        <div class="form-group">
+            <label>性別</label>
+            <select id="gender">
+                <option value="male">男子</option>
+                <option value="female">女子</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>現在の年齢 (歳)</label>
+            <input type="number" id="age" step="0.1" placeholder="例: 11.5">
+        </div>
+        <div class="form-group">
+            <label>身長 (cm)</label>
+            <input type="number" id="height" step="0.1">
+        </div>
+        <div class="form-group">
+            <label>体重 (kg)</label>
+            <input type="number" id="weight" step="0.1">
+        </div>
+        <div class="form-group">
+            <label>座高 (cm)</label>
+            <input type="number" id="sittingHeight" step="0.1">
+        </div>
+        <button onclick="calculatePHV()">予測を計算する</button>
+
+        <div id="result">
+            <h2 id="offsetResult" style="margin:0;"></h2>
+            <p id="phvAge" style="font-size:1.2rem; font-weight:bold;"></p>
+            <div id="adviceBox" class="advice"></div>
+        </div>
+    </div>
+
+    <script>
+        function calculatePHV() {
+            const gender = document.getElementById('gender').value;
+            const age = parseFloat(document.getElementById('age').value);
+            const height = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('weight').value);
+            const sittingHeight = parseFloat(document.getElementById('sittingHeight').value);
+            const legLength = height - sittingHeight;
+
+            if (!age || !height || !weight || !sittingHeight) {
+                alert("すべての項目を入力してください");
+                return;
+            }
+
+            let offset = 0;
+            // Mirwald et al. (2002) の予測式
+            if (gender === 'male') {
+                offset = -9.236 + (0.0002708 * legLength * sittingHeight) + (-0.001663 * age * legLength) + (0.007216 * age * sittingHeight) + (0.02292 * (weight / height) * 100);
+            } else {
+                offset = -9.376 + (0.0001881 * legLength * sittingHeight) + (0.0022 * age * sittingHeight) + (0.005841 * age * legLength) + (-0.002658 * age * weight) + (0.07693 * (weight / height) * 100);
+            }
+
+            const phvAgeResult = age - offset;
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+            resultDiv.style.background = offset > 0 ? '#fff3e0' : '#e8f5e9';
+            
+            document.getElementById('offsetResult').innerText = offset > 0 ? `PHVを ${offset.toFixed(1)} 年過ぎています` : `PHVまであと ${Math.abs(offset).toFixed(1)} 年です`;
+            document.getElementById('phvAge').innerText = `予測PHV年齢: ${phvAgeResult.toFixed(1)} 歳`;
+
+            let advice = "";
+            if (offset < -1) {
+                advice = "【スキル獲得期】神経系が発達する時期です。テクニックやスピードの向上、多様な動きの習得に最適です。";
+            } else if (offset >= -1 && offset <= 1) {
+                advice = "【成長スパート期】身長が急激に伸びる時期です。オスグッドなどの成長痛に注意し、柔軟性や体幹の安定を重視しましょう。";
+            } else {
+                advice = "【パワー・筋力向上期】成長が落ち着き、骨格がしっかりしてくる時期です。少しずつ筋力トレーニングの負荷を上げても良いでしょう。";
+            }
+            document.getElementById('adviceBox').innerText = advice;
+        }
+    </script>
+</body>
+</html>
